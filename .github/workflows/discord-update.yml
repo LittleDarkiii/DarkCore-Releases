@@ -1,0 +1,37 @@
+name: Update auf Discord posten
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version, die gepostet werden soll (z. B. v1.18.0)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  posten:
+    # Vorabversionen werden nicht gepostet.
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      # Je Sprache ein eigener Lauf: Schlägt einer fehl, lässt er sich allein wiederholen.
+      fail-fast: false
+      matrix:
+        sprache: [de, en]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - run: node .github/discord/post.mjs
+        env:
+          SPRACHE: ${{ matrix.sprache }}
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          WEBHOOK: ${{ secrets[matrix.sprache == 'de' && 'DISCORD_WEBHOOK_DE' || 'DISCORD_WEBHOOK_EN'] }}
+          PING_ROLLE: ${{ vars[matrix.sprache == 'de' && 'DISCORD_PING_DE' || 'DISCORD_PING_EN'] }}
