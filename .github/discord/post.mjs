@@ -5,9 +5,11 @@ import { setTimeout as warte } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 const WEBSITE = 'https://darkcore.radtrack.live';
+const PROFILBILD = 'https://raw.githubusercontent.com/LittleDarkiii/DarkCore-Releases/main/.github/discord/avatar.png';
+const ROT = 0xe04444;
 const WORTE = {
-  de: { abschnitt: 'Deutsch', titel: (v) => `DARKCORE ${v} ist da! 🚀`, neu: 'Das ist neu:', mehr: '… und noch mehr im Changelog.', laden: 'Herunterladen', alles: 'Alle Neuerungen', pfad: '', fuss: 'DARKCORE bietet dir das Update beim nächsten Start von selbst an.' },
-  en: { abschnitt: 'English', titel: (v) => `DARKCORE ${v} is here! 🚀`, neu: "What's new:", mehr: '… and more in the changelog.', laden: 'Download', alles: "What's new", pfad: '/en', fuss: 'DARKCORE will offer you the update the next time it starts.' },
+  de: { abschnitt: 'Deutsch', titel: (v) => `DARKCORE ${v} ist da! 🚀`, kopf: 'Neues Update', groesse: 'Größe', datum: 'Erschienen', mehr: '… und noch mehr im Changelog.', laden: 'Herunterladen', alles: 'Alle Neuerungen', pfad: '', fuss: 'DARKCORE bietet dir das Update beim nächsten Start von selbst an.' },
+  en: { abschnitt: 'English', titel: (v) => `DARKCORE ${v} is here! 🚀`, kopf: 'New update', groesse: 'Size', datum: 'Released', mehr: '… and more in the changelog.', laden: 'Download', alles: "What's new", pfad: '/en', fuss: 'DARKCORE will offer you the update the next time it starts.' },
 };
 const PLATZ = 3500; // Discord erlaubt 4096 Zeichen
 
@@ -19,28 +21,48 @@ export function punkte(text, sprache) {
   return inhalt.split('\n').map((z) => z.replace(/^\s*[-*]\s+/, '').trim()).filter(Boolean);
 }
 
+/** Passendes Symbol davor, das Stichwort am Anfang fett. */
+export function huebsch(punkt) {
+  const symbol = /^(neu|new)\b/i.test(punkt) ? '✨' : /\b(behoben|fehler|fixed|bug)/i.test(punkt) ? '🔧' : '🔻';
+  // "Neu: Saison-Modi. Mehr Text" oder "Quiz: Mehr Text". Versionsnummern wie 1.18 trennen nicht.
+  const teil = /^((?:neu|new): [^.:!?*]{1,60}[.:!?]|[^.:!?*]{1,25}:)\s+(.+)$/is.exec(punkt);
+  return `${symbol} ${teil ? `**${teil[1]}** ${teil[2]}` : punkt}`;
+}
+
+function infos(release, w, sprache) {
+  const felder = [{ name: '📦 Version', value: release.tag_name.replace(/^v/, ''), inline: true }];
+  const installer = release.assets?.find((a) => a.name.endsWith('-setup.exe'));
+  if (installer) {
+    const mb = (installer.size / 1024 / 1024).toLocaleString(sprache, { maximumFractionDigits: 1 });
+    felder.push({ name: `💾 ${w.groesse}`, value: `${mb} MB`, inline: true });
+  }
+  const zeit = Math.floor(Date.parse(release.published_at) / 1000);
+  if (zeit) felder.push({ name: `📅 ${w.datum}`, value: `<t:${zeit}:D>`, inline: true });
+  return felder;
+}
+
 export function baueNachricht(release, sprache, pingRolle) {
   const w = WORTE[sprache];
   const zeilen = [];
   let laenge = 0;
   for (const p of punkte(release.body, sprache)) {
-    const zeile = `• ${p}`.slice(0, 1000);
+    const zeile = huebsch(p.slice(0, 1000));
     if (laenge + zeile.length > PLATZ) { zeilen.push(w.mehr); break; }
     zeilen.push(zeile);
-    laenge += zeile.length + 1;
+    laenge += zeile.length + 2;
   }
   const bild = `update-${sprache}.png`;
   const ping = /^\d+$/.test(pingRolle ?? '') ? pingRolle : undefined;
   return {
-    username: 'DARKCORE',
-    avatar_url: `${WEBSITE}/assets/icon.png`,
+    username: 'DARKCORE Updates',
+    avatar_url: PROFILBILD,
     content: ping ? `<@&${ping}>` : '',
     allowed_mentions: ping ? { roles: [ping] } : { parse: [] },
     embeds: [
-      { color: 0xe04444, image: { url: `attachment://${bild}` } },
-      { color: 0xe04444, title: w.titel(release.tag_name.replace(/^v/, '')), url: `${WEBSITE}${w.pfad}/changelog`,
-        description: zeilen.length ? `**${w.neu}**\n${zeilen.join('\n')}` : undefined,
-        footer: { text: w.fuss }, timestamp: release.published_at },
+      { color: ROT, image: { url: `attachment://${bild}` } },
+      { color: ROT, author: { name: w.kopf, icon_url: PROFILBILD }, title: w.titel(release.tag_name.replace(/^v/, '')), url: `${WEBSITE}${w.pfad}/changelog`,
+        description: zeilen.length ? zeilen.join('\n\n') : undefined,
+        fields: infos(release, w, sprache), footer: { text: w.fuss } },
     ],
     components: [{ type: 1, components: [
       { type: 2, style: 5, label: w.laden, url: `${WEBSITE}${w.pfad}/#download`, emoji: { name: '⬇️' } },
