@@ -1,0 +1,41 @@
+name: Ankündigung auf Discord posten
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Name der Ankündigung"
+        required: true
+        type: choice
+        options:
+          - neujahr-2027
+      um:
+        description: "Zeitpunkt, z. B. 2027-01-01T00:00+01:00 (leer = sofort)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # Ein zweiter Start derselben Ankündigung ersetzt den wartenden, damit nichts doppelt kommt.
+  group: ankuendigung-${{ inputs.name }}
+  cancel-in-progress: true
+
+jobs:
+  posten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        sprache: [de, en]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: node .github/discord/ankuendigung.mjs
+        env:
+          NAME: ${{ inputs.name }}
+          UM: ${{ inputs.um }}
+          SPRACHE: ${{ matrix.sprache }}
+          WEBHOOK: ${{ secrets[matrix.sprache == 'de' && 'DISCORD_WEBHOOK_DE' || 'DISCORD_WEBHOOK_EN'] }}

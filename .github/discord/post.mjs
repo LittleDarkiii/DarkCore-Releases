@@ -5,7 +5,7 @@ import { setTimeout as warte } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 const WEBSITE = 'https://darkcore.radtrack.live';
-const PROFILBILD = 'https://raw.githubusercontent.com/LittleDarkiii/DarkCore-Releases/main/.github/discord/avatar.png';
+export const PROFILBILD = 'https://raw.githubusercontent.com/LittleDarkiii/DarkCore-Releases/main/.github/discord/avatar.png';
 const ROT = 0xe04444;
 const WORTE = {
   de: { abschnitt: 'Deutsch', titel: (v) => `DARKCORE ${v} ist da! 🚀`, kopf: 'Neues Update', groesse: 'Größe', datum: 'Erschienen', mehr: '… und noch mehr im Changelog.', laden: 'Herunterladen', alles: 'Alle Neuerungen', pfad: '', fuss: 'DARKCORE bietet dir das Update beim nächsten Start von selbst an.' },
